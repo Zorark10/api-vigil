@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useHashRoute, usePolling, navigate } from './lib/hooks.js'
 import { getIncidents } from './lib/api.js'
 import { AuthProvider, useAuth } from './lib/auth-context.jsx'
@@ -8,17 +8,7 @@ import { IncidentsPage } from './pages/incidents-page.jsx'
 import { NotificationsPage } from './pages/notifications-page.jsx'
 import { LoginPage } from './components/login-page.jsx'
 import { RegisterPage } from './components/register-page.jsx'
-import { Mark } from './components/mark.jsx'
-import { useNow } from './lib/hooks.js'
-
-function Wordmark() {
-  return (
-    <a className="wordmark" href="#/" onClick={() => (window.location.hash = '#/')}>
-      <Mark />
-      <span><b>Api</b>Vigil</span>
-    </a>
-  )
-}
+import { Brand, Icon } from './components/mark.jsx'
 
 function AuthGate() {
   const { user, initializing } = useAuth()
@@ -36,13 +26,13 @@ function AuthGate() {
     return route.name === 'register' ? <RegisterPage /> : <LoginPage />
   }
 
-  return <Dashboard route={route} user={user} />
+  return <Dashboard key={user.username} route={route} user={user} />
 }
 
 function Dashboard({ route, user }) {
   const { logout } = useAuth()
   const [openIncidents, setOpenIncidents] = useState([])
-  const now = useNow(1000)
+
 
   const loadOpen = useCallback(async () => {
     try {
@@ -52,41 +42,31 @@ function Dashboard({ route, user }) {
       /* silent — nav count is decorative */
     }
   }, [])
-  useEffect(() => {
-    loadOpen()
-  }, [loadOpen])
+
   usePolling(loadOpen, 10000)
 
+  return <Workspace route={route} user={user} openIncidents={openIncidents} logout={logout} />
+}
+
+export function Workspace({ route, user, openIncidents, logout }) {
+  const section = ['incidents', 'notifications'].includes(route.name) ? route.name : 'monitors'
   return (
     <div className="shell">
       <aside className="sidebar" aria-label="Product navigation">
-        <Wordmark />
-        <div className="rail-caption">WORKSPACE</div>
-        <nav className="nav">
-          <a
-            className={`nav-item${route.name === 'monitors' || route.name === 'monitor-detail' ? ' nav-item--active' : ''}`}
-            href="#/"
-            onClick={(e) => { e.preventDefault(); navigate('#/') }}
-          >
-            Monitors
-          </a>
-          <a
-            className={`nav-item${route.name === 'incidents' ? ' nav-item--active' : ''}`}
-            href="#/incidents"
-            onClick={(e) => { e.preventDefault(); navigate('#/incidents') }}
-          >
-            Incidents
-            {openIncidents.length > 0 && <span className="nav-count num">{openIncidents.length} open</span>}
-          </a>
-          <a
-            className={`nav-item${route.name === 'notifications' ? ' nav-item--active' : ''}`}
-            href="#/notifications"
-            onClick={(e) => { e.preventDefault(); navigate('#/notifications') }}
-          >
-            Notifications
-          </a>
+        <Brand />
+        <nav className="nav" aria-label="Workspace">
+          {['Monitors', 'Incidents', 'Notifications'].map(label => {
+            const key = label.toLowerCase()
+            return (
+              <a key={key} aria-current={section === key ? 'page' : undefined}
+                href={key === 'monitors' ? '#/' : '#/' + key} className="nav-item">
+                <Icon name={label} />{label}
+                {key === 'incidents' && openIncidents.length > 0 &&
+                  <span className="nav-count" aria-label={openIncidents.length + ' open'}>{openIncidents.length}</span>}
+              </a>
+            )
+          })}
         </nav>
-        <div className="rail-status"><span className="rail-status-dot" /> Monitoring pipeline <span>LIVE</span></div>
         <div className="sidebar-user">
           <span className="user-avatar" aria-hidden="true">{(user.username || 'U').slice(0, 1).toUpperCase()}</span>
           <span className="sidebar-user-name mono" title={user.username}>{user.username}</span>
@@ -100,9 +80,12 @@ function Dashboard({ route, user }) {
         </div>
       </aside>
       <main className="sheet" id="content">
-        <div className="topline"><span>OBSERVABILITY <i>/</i> {route.name === 'monitor-detail' ? 'MONITOR DETAIL' : route.name.toUpperCase()}</span><span className="topline-clock">LOCAL TIME <b>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</b></span></div>
+        <div className="topline">
+          <span>{user.username}</span> / <a href={section === 'monitors' ? '#/' : '#/' + section}>{section}</a>
+          {route.name === 'monitor-detail' && ' / Details'}
+        </div>
         {route.name === 'monitor-detail' ? (
-          <MonitorDetailPage id={route.id} />
+          <MonitorDetailPage key={route.id} id={route.id} />
         ) : route.name === 'incidents' ? (
           <IncidentsPage />
         ) : route.name === 'notifications' ? (

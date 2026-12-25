@@ -97,8 +97,8 @@ export function IncidentsPage() {
       ) : data.content.length === 0 ? (
         <EmptyState>
           {tab === 'OPEN'
-            ? 'No open incidents. Every monitor is back UP.'
-            : 'No incidents yet. One opens when a check first comes back DOWN.'}
+            ? 'No incidents are currently open.'
+            : tab === 'RESOLVED' ? 'No resolved incidents yet.' : 'No incidents yet. An incident opens when a check fails.'}
         </EmptyState>
       ) : (
         <>

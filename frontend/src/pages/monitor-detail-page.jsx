@@ -35,13 +35,10 @@ export function MonitorDetailPage({ id }) {
     setFreshness(new Date())
   }, [id, page])
 
-  usePolling(
-    () =>
-      load()
-        .catch((e) => setError(e))
-        .finally(() => setLoading(false)),
-    10000,
-  )
+  const refresh = useCallback(() => load()
+    .catch(setError)
+    .finally(() => setLoading(false)), [load])
+  usePolling(refresh, 10000)
 
   const saveMonitor = async (values) => {
     setSaving(true)
@@ -58,7 +55,7 @@ export function MonitorDetailPage({ id }) {
   if (error && !data)
     return (
       <section className="page">
-        <ErrorBlock error={error} onRetry={() => { setError(null); load() }} context={`Couldn't load monitor ${id}`} />
+        <ErrorBlock error={error} onRetry={refresh} context={`Couldn't load monitor ${id}`} />
       </section>
     )
   if (!data?.monitor) return <EmptyState>Monitor not found.</EmptyState>
@@ -86,7 +83,7 @@ export function MonitorDetailPage({ id }) {
         </div>
         <div className="title-actions">
           {freshness && <span className="freshness">Updated {fmtRelative(freshness, now)}</span>}
-          <button type="button" className="btn btn--secondary" onClick={load}>
+          <button type="button" className="btn btn--secondary" onClick={refresh}>
             Refresh
           </button>
           <button type="button" className="btn btn--secondary" onClick={() => setEditing(true)}>
@@ -98,6 +95,7 @@ export function MonitorDetailPage({ id }) {
         </div>
       </header>
 
+      {error && <ErrorBlock error={error} onRetry={refresh} context="Couldn’t refresh monitor" />}
       {confirmingDelete && (
         <DeleteMonitorDialog
           monitor={monitor}
@@ -122,7 +120,7 @@ export function MonitorDetailPage({ id }) {
           {statusCell('max', 'Max', <span className="cell-value num">{fmtMs(stats.maxResponseTime)}</span>)}
         </div>
       ) : (
-        <LoadingRows rows={1} valueSize={30} />
+        <p className="page-note">Statistics unavailable.</p>
       )}
 
       <div className="detail-columns">
@@ -197,7 +195,7 @@ export function MonitorDetailPage({ id }) {
                 <span>
                   <StatusBadge status={r.status} />
                 </span>
-                <span className="table-right num">{r.statusCode ?? '—'}</span>
+                <span data-label="HTTP" className="table-right num">{r.statusCode ?? '—'}</span>
                 <span className="table-right num">{fmtMs(r.responseTime)}</span>
               </div>
             ))}
@@ -213,9 +211,9 @@ export function MonitorDetailPage({ id }) {
           <span className="panel-meta">{incidents?.totalElements ?? 0} total</span>
         </header>
         {incidents?.content?.length ? (
-          <IncidentRows content={incidents.content} now={now} />
+          <IncidentRows content={incidents.content} />
         ) : (
-          <EmptyState>No incidents. Every check has come back UP since this monitor was added.</EmptyState>
+          <EmptyState>No recorded incidents.</EmptyState>
         )}
       </div>
 
@@ -226,7 +224,7 @@ export function MonitorDetailPage({ id }) {
   )
 }
 
-export function IncidentRows({ content, now, withMonitorName = null }) {
+export function IncidentRows({ content, withMonitorName = null }) {
   return (
     <div className="table">
       <div className={`table-head ${withMonitorName ? 'table-head--5' : 'table-head--4'}`}>
@@ -239,9 +237,9 @@ export function IncidentRows({ content, now, withMonitorName = null }) {
       {content.map((i) => (
         <div className={`table-row ${withMonitorName ? 'table-row--5' : 'table-row--4'}`} key={i.id}>
           {withMonitorName && <span>{withMonitorName(i.monitorId)}</span>}
-          <span className="num">{fmtDateTime(i.startedAt)}</span>
-          <span className="num">{i.resolvedAt ? fmtDateTime(i.resolvedAt) : <span className="dash" title="Still open">—</span>}</span>
-          <span className="table-right num">{fmtDuration(i.resolvedAt, i.startedAt)}</span>
+          <span data-label="Started" className="num">{fmtDateTime(i.startedAt)}</span>
+          <span data-label="Resolved" className="num">{i.resolvedAt ? fmtDateTime(i.resolvedAt) : <span className="dash" title="Still open">—</span>}</span>
+          <span data-label="Duration" className="table-right num">{fmtDuration(i.resolvedAt, i.startedAt)}</span>
           <span>
             <IncidentBadge status={i.status} />
           </span>

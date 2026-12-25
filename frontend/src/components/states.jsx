@@ -1,12 +1,12 @@
 export function ErrorBlock({ error, onRetry, context = 'Failed to load data' }) {
   return (
-    <div className="block-empty" role="alert">
-      <p>
-        {context}
-        {error?.message ? `: ${error.message}` : '.'}
-      </p>
+    <div className="request-error" role="alert">
+      <div>
+        <h2>{context}</h2>
+        <p>{error?.message?.includes('502') ? 'The API is unavailable. Try again when the server is back online.' : error?.message || 'Try again in a moment.'}</p>
+      </div>
       {onRetry && (
-        <button type="button" className="btn btn--ghost" onClick={onRetry}>
+        <button type="button" className="btn btn--secondary" onClick={onRetry}>
           Retry
         </button>
       )}

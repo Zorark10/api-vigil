@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth-context.jsx'
 import { getSetupStatus } from '../lib/api.js'
 import { navigate } from '../lib/hooks.js'
-import { Mark } from './mark.jsx'
+import { AccountLayout, Icon } from './mark.jsx'
 
 export function RegisterPage() {
   const { register } = useAuth()
@@ -67,17 +67,7 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="login-wrap">
-      <section className="login-card" aria-label="Create an ApiVigil account">
-        <a className="login-brand" href="#/" onClick={(e) => e.preventDefault()}>
-          <Mark />
-          <span><b>Api</b>Vigil</span>
-        </a>
-        <h1 className="login-title">Create account</h1>
-        <p className="login-finding">
-          Each account gets its own workspace: monitors, check history, incidents and
-          notification settings are private to it.
-        </p>
+    <AccountLayout title={adminSetup ? 'Set up ApiVigil' : 'Create account'} description="Create a private workspace for your monitors and alerts.">
         {adminSetup && (
           <p className="login-note" role="status">
             No administrator exists on this instance yet — the account you create now
@@ -121,9 +111,10 @@ export function RegisterPage() {
           </div>
           <div className="field">
             <label className="field-label" htmlFor="register-password">Password</label>
+            <small id="password-rule">8–128 characters</small>
             <div className="field-secret">
               <input
-                id="register-password"
+                id="register-password" aria-describedby="password-rule"
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
@@ -193,12 +184,12 @@ export function RegisterPage() {
             data-testid="register-submit"
           >
             {busy ? 'Creating account…' : 'Create account'}
+            <Icon name="Arrow" />
           </button>
         </form>
         <p className="login-foot">
           Already have an account? <a className="auth-link" href="#/login" data-testid="goto-login-link">Sign in</a>
         </p>
-      </section>
-    </div>
+    </AccountLayout>
   )
 }

@@ -11,12 +11,12 @@ function niceStep(max, count) {
 export function ResponseTimeChart({ points, height = 160 }) {
   const series = points
     .filter((p) => p.responseTime !== null && p.responseTime !== undefined)
-    .map((p, i, all) => ({ t: parseDate(p.checkedAt)?.getTime() ?? i, v: p.responseTime, raw: p }))
+    .map((p, i) => ({ t: parseDate(p.checkedAt)?.getTime() ?? i, v: p.responseTime, raw: p }))
     .sort((a, b) => a.t - b.t)
 
-  if (series.length === 0) return null
+  if (series.length === 0) return <p className="page-note">No response times recorded.</p>
 
-  const width = 640
+  const width = 480
   const padLeft = 56
   const padRight = 16
   const padTop = 14
@@ -26,7 +26,7 @@ export function ResponseTimeChart({ points, height = 160 }) {
 
   const vmax = Math.max(...series.map((s) => s.v))
   const step = niceStep(vmax, 5)
-  const ticks = [0]
+  const ticks = [0, step]
   while (ticks[ticks.length - 1] < vmax) ticks.push(ticks[ticks.length - 1] + step)
   const maxY = ticks[ticks.length - 1]
   if (maxY < vmax) ticks.push(maxY + step)
@@ -37,10 +37,8 @@ export function ResponseTimeChart({ points, height = 160 }) {
   const line = series.map((s, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(s.v).toFixed(1)}`).join(' ')
   const area = `${line} L${x(series.length - 1).toFixed(1)},${padTop + plotH} L${x(0).toFixed(1)},${padTop + plotH} Z`
 
-  const xLabelEvery = Math.max(1, Math.ceil(series.length / 5))
-  const xLabels = series
-    .map((s, i) => ({ s, i }))
-    .filter(({ i }) => i % xLabelEvery === 0 || i === series.length - 1)
+  const xLabels = series.map((s, i) => ({ s, i }))
+    .filter(({ i }) => i === 0 || i === series.length - 1 || (series.length > 3 && i === Math.floor(series.length / 2)))
 
   return (
     <svg
@@ -60,7 +58,7 @@ export function ResponseTimeChart({ points, height = 160 }) {
       ))}
       {series.length > 1 && <path d={area} className="chart-area" />}
       <path d={line} className="chart-line" />
-      {series.map((point, i) => <circle key={`point-${i}`} cx={x(i)} cy={y(point.v)} r="3" className={`chart-point chart-point--${point.raw.status === 'DOWN' ? 'down' : 'up'}`}><title>{fmtShortTime(point.raw.checkedAt)} · {point.v} ms · {point.raw.status}</title></circle>)}
+      {series.map((point, i) => <circle key={`point-${i}`} cx={x(i)} cy={y(point.v)} r={series.length === 1 || point.raw.status === 'DOWN' ? 3 : 1.5} className={`chart-point chart-point--${point.raw.status === 'DOWN' ? 'down' : 'up'}`}><title>{fmtShortTime(point.raw.checkedAt)} · {point.v} ms · {point.raw.status}</title></circle>)}
       {xLabels.map(({ s, i }) => (
         <text key={`x-${i}`} x={x(i)} y={height - 6} className="chart-tick" textAnchor={i === 0 ? 'start' : i === series.length - 1 ? 'end' : 'middle'}>
           {fmtShortTime(s.raw.checkedAt)}

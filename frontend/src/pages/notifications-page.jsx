@@ -54,6 +54,7 @@ export function NotificationsPage() {
     try {
       const saved = await api.updateNotificationSettings(next)
       setSettings(saved)
+      setNotice({ kind: 'ok', text: saved.emailEnabled ? 'Email delivery enabled.' : 'Email delivery paused.' })
     } catch (e) {
       setSettings(before)
       setNotice({ kind: 'note', text: `Couldn't save the switch: ${e.message}` })
@@ -123,8 +124,7 @@ export function NotificationsPage() {
         <div>
           <h1>Email notifications</h1>
           <p className="finding">
-            An email goes out to every enabled recipient when an incident opens and when it recovers.
-            One email per event, never a repeat for the same outage.
+            Notify enabled recipients when an incident opens or resolves.
           </p>
         </div>
         <div className="title-actions">
@@ -170,7 +170,7 @@ export function NotificationsPage() {
               </span>
             </div>
             <label className="toggle-row">
-              <input type="checkbox" checked={settings.emailEnabled} onChange={toggleMaster} />
+              <input type="checkbox" role="switch" checked={settings.emailEnabled} onChange={toggleMaster} />
               <span>Sending incident emails for this ApiVigil instance</span>
             </label>
             <p className="page-note">

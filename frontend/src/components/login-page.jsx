@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth-context.jsx'
 import { navigate } from '../lib/hooks.js'
-import { Mark } from './mark.jsx'
+import { AccountLayout, Icon } from './mark.jsx'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -26,16 +26,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="login-wrap">
-      <section className="login-card" aria-label="Sign in to ApiVigil">
-        <a className="login-brand" href="#/" onClick={(e) => e.preventDefault()}>
-          <Mark />
-          <span><b>Api</b>Vigil</span>
-        </a>
-        <h1 className="login-title">Sign in</h1>
-        <p className="login-finding">
-          Sign in with your ApiVigil account. New here? Create one below.
-        </p>
+    <AccountLayout title="Sign in" description="Access your ApiVigil workspace.">
         <form className="login-form" onSubmit={onSubmit}>
           <div className="field">
             <label className="field-label" htmlFor="login-username">Username</label>
@@ -91,15 +82,15 @@ export function LoginPage() {
             data-testid="login-submit"
           >
             {busy ? 'Signing in…' : 'Sign in'}
+            <Icon name="Arrow" />
           </button>
         </form>
         <p className="login-foot">
-          Uptime checks, incident tracking and email alerts are private to your account.{' '}
+          New to ApiVigil?{' '}
           <a className="auth-link" href="#/register" data-testid="create-account-link">
             Create account
           </a>
         </p>
-      </section>
-    </div>
+    </AccountLayout>
   )
 }

@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react'
 import * as api from '../lib/api.js'
 import { fmtMs, fmtRelative } from '../lib/format.js'
 import { usePolling, useNow } from '../lib/hooks.js'
-import { StatusBadge, EnabledBadge, StatusPulse } from '../components/status.jsx'
+import { Icon } from '../components/mark.jsx'
+import { StatusBadge, StatusPulse } from '../components/status.jsx'
 import { MonitorForm } from '../components/monitor-form.jsx'
 import { DeleteMonitorDialog } from '../components/delete-monitor-dialog.jsx'
 import { EmptyState, ErrorBlock, LoadingRows } from '../components/states.jsx'
@@ -67,135 +68,22 @@ export function MonitorsPage({ openIncidents }) {
     await load()
   }
 
-  const down = data.monitors.filter((m) => data.statusById[m.id]?.status === 'DOWN')
-  const operational = data.monitors.filter((m) => data.statusById[m.id]?.status === 'UP').length
-  const measured = data.monitors.map((m) => data.statusById[m.id]?.responseTime).filter((v) => Number.isFinite(v))
-  const avgResponse = measured.length ? Math.round(measured.reduce((sum, v) => sum + v, 0) / measured.length) : null
-  const uptime = data.monitors.length ? Math.round((operational / data.monitors.length) * 1000) / 10 : null
-  const finding =
-    data.monitors.length === 0
-      ? null
-      : down.length === 0
-        ? `All ${data.monitors.length} monitors UP`
-        : `${down.length} DOWN · ${down.map((m) => m.name).join(', ')}`
-
   return (
     <section className="page" aria-label="Monitors">
       <header className="title-row">
         <div>
-          <div className="eyebrow"><span className="eyebrow-mark" /> SYSTEM OVERVIEW</div>
           <h1>Monitor fleet</h1>
-          <p className="finding">A live view of endpoint health across your workspace.</p>
+          {freshness && <p className="finding">Updated {fmtRelative(freshness, now)}</p>}
         </div>
         <div className="title-actions">
-          {freshness && <span className="freshness">Updated {fmtRelative(freshness, now)}</span>}
-          <button type="button" className="btn btn--secondary" onClick={load}>
-            Refresh
-          </button>
-          <button type="button" className="btn btn--primary" onClick={() => setEditing('new')}>
-            Add monitor
-          </button>
+          <button className="btn btn--secondary" onClick={load}><Icon name="Refresh" />Refresh</button>
+          <button className="btn btn--primary" onClick={() => setEditing('new')}><Icon name="Add" />Add monitor</button>
         </div>
       </header>
-
-      <section className="fleet-summary" aria-label="Fleet overview">
-        <div className="fleet-summary-state"><span className={`fleet-state-mark${down.length ? ' is-down' : ' is-up'}`} aria-hidden="true"/><div><span className="overview-kicker">CURRENT FLEET STATE</span><strong>{finding || 'No checks reported yet'}</strong></div><span className="fleet-uptime"><b>{uptime == null ? '—' : `${uptime}%`}</b><small>uptime</small></span></div>
-        <dl className="fleet-summary-stats">
-          <div><dt>Monitors</dt><dd>{loading ? '—' : data.monitors.length}</dd></div>
-          <div><dt>Operational</dt><dd className="value-good">{loading ? '—' : operational}</dd></div>
-          <div><dt>Failing</dt><dd className={down.length ? 'value-bad' : ''}>{loading ? '—' : down.length}</dd></div>
-          <div><dt>Mean response</dt><dd>{loading || avgResponse == null ? '—' : <>{avgResponse}<small> ms</small></>}</dd></div>
-        </dl>
-      </section>
-
-      {openIncidents.length > 0 && <a className="incident-banner" href="#/incidents"><span className="incident-banner-rule"/><span className="incident-banner-copy"><b>{openIncidents.length} active incident{openIncidents.length === 1 ? '' : 's'}</b><small>{openIncidents.slice(0, 2).map((incident) => data.monitors.find((m) => m.id === incident.monitorId)?.name || `Monitor #${incident.monitorId}`).join(' · ')}</small></span><span className="incident-banner-link">Review incidents <b>↗</b></span></a>}
-
-      {loading ? (
-        <div className="panel">
-          <div className="table-head table-head--monitor">
-            <span>Name</span>
-            <span>Status</span>
-            <span>Last check</span>
-            <span>Recent checks</span>
-            <span className="table-right">Actions</span>
-          </div>
-          <LoadingRows rows={5} />
-        </div>
-      ) : error ? (
+      {loading ? <LoadingRows rows={4} /> : error ? (
         <ErrorBlock error={error} onRetry={load} context="Couldn't load monitors" />
-      ) : data.monitors.length === 0 ? (
-        <section className="monitor-section">
-        <header className="monitor-section-head"><div><div className="eyebrow">ENDPOINT INVENTORY</div><h2>All monitors <span>00</span></h2></div></header>
-        <EmptyState
-          action={
-            <button type="button" className="btn btn--secondary" onClick={() => setEditing('new')}>
-              + Add your first monitor
-            </button>
-          }
-        >
-          No monitors yet. Add an HTTP endpoint and the scheduler starts checking it on its interval.
-        </EmptyState>
-        </section>
       ) : (
-        <section className="monitor-section">
-        <header className="monitor-section-head"><div><div className="eyebrow">ENDPOINT INVENTORY</div><h2>All monitors <span>{data.monitors.length.toString().padStart(2, '0')}</span></h2></div><span className="inventory-legend"><i className="legend-up" /> Healthy <i className="legend-down" /> Failing <i className="legend-idle" /> No data</span></header>
-        <div className="monitor-list">
-          {data.monitors.map((m) => {
-            const status = data.statusById[m.id]
-            const recent = data.resultsById[m.id]?.content ?? []
-            const chron = [...recent].reverse().filter((r) => r.status === 'UP' || r.status === 'DOWN')
-            const okCount = chron.filter((r) => r.status === 'UP').length
-            return (
-              <article key={m.id} className="monitor-card">
-                <div className="monitor-main">
-                  <div className="monitor-identity">
-                    <a className="monitor-name" href={`#/monitors/${m.id}`}>
-                      {m.name}
-                    </a>
-                    <span className="monitor-url mono">
-                      <span className="method-chip num">{m.httpMethod}</span>
-                      {m.url}
-                    </span>
-                    <div className="monitor-tags">
-                      <EnabledBadge enabled={m.enabled} />
-                      {openIncidents.some((i) => i.monitorId === m.id) && <span className="pill pill--negative">incident open</span>}
-                    </div>
-                  </div>
-                </div>
-                <div className="monitor-metrics">
-                  <div className="monitor-cell">
-                    <span className="cell-label">Status</span>
-                    <StatusBadge status={status?.status ?? null} />
-                  </div>
-                  <div className="monitor-cell">
-                    <span className="cell-label">Response</span>
-                    <span className="cell-value num">{status?.responseTime != null ? fmtMs(status.responseTime) : '—'}</span>
-                  </div>
-                  <div className="monitor-cell">
-                    <span className="cell-label">Last check</span>
-                    <span className="cell-value num">{status?.checkedAt ? fmtRelative(status.checkedAt, now) : '—'}</span>
-                  </div>
-                  <div className="monitor-cell">
-                    <span className="cell-label">Last {chron.length > 0 ? chron.length : 0} checks</span>
-                    <StatusPulse results={recent} />
-                    <span className="cell-unit num">
-                      {chron.length > 0 ? `${okCount}/${chron.length} ok` : '—'}
-                      {' · '}every {m.interval}s
-                    </span>
-                  </div>
-                  <div className="monitor-cell monitor-cell--actions">
-                    <button type="button" className="btn btn--small btn--ghost" onClick={() => setEditing(m)}>
-                      Edit
-                    </button>
-                    <button type="button" className="btn btn--small btn--ghost btn--danger-text" onClick={() => setConfirmingDelete(m)}>
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              </article>
-            )
-          })}
-        </div></section>
+        <Fleet data={data} now={now} incidents={openIncidents} onEdit={setEditing} onDelete={setConfirmingDelete} />
       )}
 
       {confirmingDelete && (
@@ -204,12 +92,6 @@ export function MonitorsPage({ openIncidents }) {
           onClose={() => setConfirmingDelete(null)}
           onDeleted={monitorDeleted}
         />
-      )}
-
-      {data.monitors.length === 0 && !loading && !error && (
-        <p className="page-note">
-          The scheduler checks enabled monitors from the queue (Kafka <span className="mono">monitor-checks</span>) and stores results in PostgreSQL; incidents open on the first DOWN and resolve on UP.
-        </p>
       )}
 
       {recentIncidents?.content?.length > 0 && (
@@ -239,5 +121,77 @@ export function MonitorsPage({ openIncidents }) {
         />
       )}
     </section>
+  )
+}
+
+function Fleet({ data, now, incidents, onEdit, onDelete }) {
+  const [filter, setFilter] = useState('All')
+  const [query, setQuery] = useState('')
+  const { monitors, statusById, resultsById } = data
+  const state = m => !m.enabled ? 'Paused' : statusById[m.id]?.status ?? 'Pending'
+  const count = key => monitors.filter(m => state(m) === key).length
+  const checks = monitors.flatMap(m => resultsById[m.id]?.content ?? [])
+    .filter(r => ['UP', 'DOWN'].includes(r.status))
+  const times = monitors.filter(m => m.enabled).map(m => statusById[m.id]?.responseTime).filter(Number.isFinite)
+  const mean = times.length ? fmtMs(times.reduce((a,b) => a + b, 0) / times.length) : '—'
+  const uptime = checks.length ? (100 * checks.filter(r => r.status === 'UP').length / checks.length).toFixed(2) + '%' : '—'
+  const visible = monitors.filter(m => (filter === 'All' || state(m) === filter) &&
+    (m.name + ' ' + m.url).toLowerCase().includes(query.trim().toLowerCase()))
+
+  if (!monitors.length) return (
+    <EmptyState action={<button className="btn btn--secondary" onClick={() => onEdit('new')}>Add your first monitor</button>}>
+      Add an HTTP endpoint to start recording response times and uptime.
+    </EmptyState>
+  )
+  return (
+    <>
+      <dl className="metrics">
+        <div><dt>Recent uptime</dt><dd>{uptime}</dd><small>Across {checks.length} checks</small></div>
+        <div><dt>Operational</dt><dd>{count('UP')} <small>of {monitors.length}</small></dd></div>
+        <div><dt>Failing</dt><dd className={count('DOWN') ? 'failure' : ''}>{count('DOWN')}</dd></div>
+        <div><dt>Mean response</dt><dd>{mean}</dd></div>
+      </dl>
+      {incidents.length > 0 && (
+        <a className="outage" href="#/incidents">
+          <Icon name="Incidents" /><strong>{incidents.length} open incident{incidents.length > 1 ? 's' : ''}</strong>
+          <span>{incidents.slice(0, 3).map(i => monitors.find(m => m.id === i.monitorId)?.name ?? 'Monitor #' + i.monitorId).join(', ')}</span>
+          <Icon name="Arrow" />
+        </a>
+      )}
+      <section>
+        <header className="inventory">
+          <h2>Endpoints <small>{visible.length} / {monitors.length}</small></h2>
+          <div className="tools">
+            <input type="search" aria-label="Search endpoints" placeholder="Search name or URL" value={query} onChange={e => setQuery(e.target.value)} />
+            <select aria-label="Filter by status" value={filter} onChange={e => setFilter(e.target.value)}>
+              {['All','UP','DOWN','Paused','Pending'].map(k => <option key={k} value={k}>{k === 'All' ? 'All states' : k}</option>)}
+            </select>
+          </div>
+        </header>
+        {!visible.length && <EmptyState action={<button className="btn btn--secondary" onClick={() => {setQuery(''); setFilter('All')}}>Clear filters</button>}>No matching endpoints.</EmptyState>}
+        {visible.map(m => {
+          const status = statusById[m.id]
+          const recent = resultsById[m.id]?.content ?? []
+          return (
+            <article className="endpoint" key={m.id}>
+              <div className="endpoint-name">
+                <a href={'#/monitors/' + m.id}>{m.name}</a>
+                {m.enabled ? <StatusBadge status={status?.status} /> : <span className="pill pill--warning">Paused</span>}
+                <p title={m.url}><strong>{m.httpMethod}</strong> {m.url}</p>
+              </div>
+              <div className="history">
+                <StatusPulse results={recent} />
+                <small>{recent.length ? recent.filter(r => r.status === 'UP').length + '/' + recent.length + ' passed' : 'No results'} · Every {m.interval}s</small>
+              </div>
+              <div className="reading">{fmtMs(status?.responseTime)}<small>{status?.checkedAt ? fmtRelative(status.checkedAt, now) : 'Awaiting check'}</small></div>
+              <div className="actions">
+                <button className="btn btn--ghost" onClick={() => onEdit(m)}>Edit</button>
+                <button className="btn btn--ghost btn--danger-text" onClick={() => onDelete(m)}>Delete</button>
+              </div>
+            </article>
+          )
+        })}
+      </section>
+    </>
   )
 }
