@@ -64,9 +64,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
-    @ExceptionHandler(DuplicateRecipientException.class)
+    @ExceptionHandler({DuplicateRecipientException.class, MonitorCapacityException.class})
     public ResponseEntity<ErrorResponse> handleDuplicateRecipient(
-            DuplicateRecipientException ex) {
+            RuntimeException ex) {
 
         ErrorResponse response = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),

@@ -10,6 +10,10 @@ import com.project.api_monitor.model.Monitor;
 
 public interface MonitorRepo extends JpaRepository<Monitor, Integer> {
 
+	List<Monitor> findByEnabledTrue();
+
+	long countByEnabledTrue();
+
 	// Workspace-scoped reads: only the owner sees and manages its monitors.
 	List<Monitor> findByOwnerOrderByIdAsc(AppUser owner);
 

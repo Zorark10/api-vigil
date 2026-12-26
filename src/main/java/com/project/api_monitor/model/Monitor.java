@@ -49,6 +49,11 @@ public class Monitor {
 
 	@Positive
 	private Integer interval;
+
+    // Apply the production cadence to existing rows as well as new requests.
+    public Integer getInterval() {
+        return interval == null ? 540 : Math.max(540, interval);
+    }
 	@Positive
 	private Integer timeout;
 	private boolean enabled;

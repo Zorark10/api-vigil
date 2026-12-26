@@ -35,10 +35,16 @@ public class MonitorService {
 	 * deletes look up the monitor by id AND owner, so another account's
 	 * monitor is indistinguishable from an unknown id (404 — no leaking).
 	 */
-	public Monitor addMonitor(Monitor monitor, AppUser owner) {
+	public synchronized Monitor addMonitor(Monitor monitor, AppUser owner) {
+		if (monitor.isEnabled()) checkCapacity();
+		monitor.setId(null);
 		monitor.setOwner(owner);
 		monitor.setCreatedAt(LocalDateTime.now());
 		return monitorRepo.save(monitor);
+	}
+
+	private void checkCapacity() {
+		if (monitorRepo.countByEnabledTrue() >= 5) throw new com.project.api_monitor.exception.MonitorCapacityException();
 	}
 
 	public List<Monitor> getAllMonitors(AppUser owner) {
@@ -50,9 +56,10 @@ public class MonitorService {
 				.orElseThrow(() -> new MonitorNotFoundException(id));
 	}
 
-	public Monitor updateMonitor(Integer id, Monitor monitor, AppUser owner) {
+	public synchronized Monitor updateMonitor(Integer id, Monitor monitor, AppUser owner) {
 		Monitor updated = monitorRepo.findByIdAndOwnerId(id, owner.getId())
 				.orElseThrow(() -> new MonitorNotFoundException(id));
+		if (monitor.isEnabled() && !updated.isEnabled()) checkCapacity();
 		updated.setUrl(monitor.getUrl());
 		updated.setName(monitor.getName());
 		updated.setHttpMethod(monitor.getHttpMethod());

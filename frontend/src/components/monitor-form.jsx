@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Dialog } from './dialog.jsx'
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-const BLANK = { name: '', url: 'https://', httpMethod: 'GET', interval: 60, timeout: 5000, enabled: true }
+const BLANK = { name: '', url: 'https://', httpMethod: 'GET', interval: 540, timeout: 5000, enabled: true }
 
 export function MonitorForm({ initial, onSubmit, onClose, saving }) {
   const [values, setValues] = useState(
@@ -22,7 +22,7 @@ export function MonitorForm({ initial, onSubmit, onClose, saving }) {
     if (!values.name.trim()) next.name = 'Name is required'
     if (!values.url.trim()) next.url = 'URL is required'
     const interval = Number(values.interval)
-    if (!Number.isInteger(interval) || interval <= 0) next.interval = 'Interval must be a positive number of seconds'
+    if (!Number.isInteger(interval) || interval < 540) next.interval = 'Use at least 540 seconds (9 minutes)'
     const timeout = Number(values.timeout)
     if (!Number.isInteger(timeout) || timeout <= 0) next.timeout = 'Timeout must be a positive number of ms'
     setErrors(next)
@@ -68,7 +68,7 @@ export function MonitorForm({ initial, onSubmit, onClose, saving }) {
           </label>
           <label className="field">
             <span className="field-label">Interval (seconds)</span>
-            <input type="number" min="1" value={values.interval} onChange={set('interval')} aria-invalid={Boolean(errors.interval)} />
+            <input type="number" min="540" value={values.interval} onChange={set('interval')} aria-invalid={Boolean(errors.interval)} />
             {errors.interval && <span className="field-error">{errors.interval}</span>}
           </label>
           <label className="field">
@@ -80,7 +80,7 @@ export function MonitorForm({ initial, onSubmit, onClose, saving }) {
 
         <label className="toggle-row">
           <input type="checkbox" checked={values.enabled} onChange={set('enabled')} />
-          <span>Enabled — the scheduler checks this monitor on its interval</span>
+          <span>Enable monitoring (5 active monitors across this instance)</span>
         </label>
 
         <div className="form-actions">
