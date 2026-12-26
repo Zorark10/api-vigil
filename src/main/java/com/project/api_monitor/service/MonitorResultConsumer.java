@@ -11,10 +11,12 @@ import com.project.api_monitor.repository.MonitorRepo;
 
 import ch.qos.logback.core.spi.ConfigurationEvent.EventType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.ObjectMapper;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MonitorResultConsumer {
 	
 	private final ObjectMapper objectMapper;
@@ -42,6 +44,7 @@ public class MonitorResultConsumer {
         						.checkedAt(event.getCheckedAt()).build();
         
 		monitorResultService.saveResult(result);
+        log.info("Recorded check result for monitor {} at {}", event.getMonitorId(), event.getCheckedAt());
 		incidentService.processResult(result);
         }
 }
