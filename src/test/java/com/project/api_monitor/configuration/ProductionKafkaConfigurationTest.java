@@ -20,15 +20,17 @@ class ProductionKafkaConfigurationTest {
 		// spring.kafka.properties is Spring Boot's shared client-property map,
 		// so these trust and protocol settings apply to producer, consumer and admin.
 		assertEquals("SASL_SSL", production.getProperty("spring.kafka.properties.security.protocol"));
-		assertEquals("SCRAM-SHA-256", production.getProperty("spring.kafka.properties.sasl.mechanism"));
+		assertEquals("${KAFKA_SASL_MECHANISM:SCRAM-SHA-256}", production.getProperty("spring.kafka.properties.sasl.mechanism"));
 		assertEquals("PEM", production.getProperty("spring.kafka.properties.ssl.truststore.type"));
 		assertEquals("${KAFKA_CA_CERT}",
 				production.getProperty("spring.kafka.properties.ssl.truststore.certificates"));
 
 		assertTrue(production.getProperty("spring.kafka.properties.sasl.jaas.config")
+				.startsWith("${KAFKA_LOGIN_MODULE:org.apache.kafka.common.security.scram.ScramLoginModule}"));
+		assertTrue(production.getProperty("spring.kafka.properties.sasl.jaas.config")
 				.contains("username=\"${KAFKA_USERNAME}\" password=\"${KAFKA_PASSWORD}\""));
-		assertEquals("SCRAM-SHA-256", production.getProperty("spring.kafka.consumer.properties.sasl.mechanism"));
-		assertEquals("SCRAM-SHA-256", production.getProperty("spring.kafka.admin.properties.sasl.mechanism"));
+		assertEquals("${KAFKA_SASL_MECHANISM:SCRAM-SHA-256}", production.getProperty("spring.kafka.consumer.properties.sasl.mechanism"));
+		assertEquals("${KAFKA_SASL_MECHANISM:SCRAM-SHA-256}", production.getProperty("spring.kafka.admin.properties.sasl.mechanism"));
 		assertEquals("1", production.getProperty("spring.kafka.listener.concurrency"));
 		assertEquals("50", production.getProperty("spring.kafka.consumer.max-poll-records"));
 		assertFalse(production.stringPropertyNames().stream()

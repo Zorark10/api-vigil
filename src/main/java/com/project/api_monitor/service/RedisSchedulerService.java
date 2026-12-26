@@ -56,11 +56,10 @@ public class RedisSchedulerService {
 	public MonitorStatusResponse getCurrentStatus(Integer monitorId) {
 		String key = "monitor:" + monitorId + ":status";
 		String value = redisTemplate.opsForValue().get(key);
-		MonitorStatusResponse response = objectMapper.readValue(value, MonitorStatusResponse.class);
 		
 		if(value == null)
 			return null;
 		
-		return response;
+		return objectMapper.readValue(value, MonitorStatusResponse.class);
 		}
 }
